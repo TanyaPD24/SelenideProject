@@ -1,11 +1,12 @@
 package tests;
 
-import common.CommonActions;
+import com.codeborne.selenide.Selenide;
+import com.codeborne.selenide.WebDriverRunner;
+import com.codeborne.selenide.logevents.SelenideLogger;
 import constants.Constant;
+import io.qameta.allure.selenide.AllureSelenide;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.openqa.selenium.JavascriptExecutor;
-import org.openqa.selenium.WebDriver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import pages.BasePage;
@@ -19,53 +20,80 @@ import java.util.Objects;
 import static common.Config.*;
 
 @ExtendWith(Listener.class)
-//@Execution(ExecutionMode.CONCURRENT)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-
 public class BaseTest {
-    public static WebDriver driver = CommonActions.createDriver();
-    protected BasePage basePage = new BasePage(driver);
-    protected LoginPage loginPage = new LoginPage(driver);
-    protected ProductPage productPage = new ProductPage(driver);
+    protected BasePage basePage = new BasePage();
+    protected LoginPage loginPage = new LoginPage();
+    protected ProductPage productPage = new ProductPage();
     public static final Logger LOGGER = LoggerFactory.getLogger(BaseTest.class);
 
     static {
-        LOGGER.info("Start time:" + LocalTime.now());
+        LOGGER.info("Start time: {}", LocalTime.now());
         LOGGER.info("Start clear report dir: build/reports ...");
-        File allurerResults = new File("allure-results");
-        if (allurerResults.isDirectory()) {
-            for (File item : Objects.requireNonNull(allurerResults.listFiles()))
-                item.delete();
+
+        // Clear allure-results directory
+        File allureResults = new File("allure-results");
+        if (allureResults.exists() && allureResults.isDirectory()) {
+            File[] files = allureResults.listFiles();
+            if (files != null) {
+                for (File item : files) {
+                    if (item.isFile()) {
+                        item.delete();
+                    }
+                }
+            }
         }
+
+        // Clear reports directory if configured
         if (CLEAR_REPORT_DIR) {
-            File allurerScreenshots = new File("build/reports/tests");
-            for (File item : Objects.requireNonNull(allurerScreenshots.listFiles()))
-                item.delete();
+            File reportsDir = new File("build/reports/tests");
+            if (reportsDir.exists() && reportsDir.isDirectory()) {
+                File[] files = reportsDir.listFiles();
+                if (files != null) {
+                    for (File item : files) {
+                        if (item.isFile()) {
+                            item.delete();
+                        }
+                    }
+                }
+            }
         }
 
-
+        // Инициализация AllureSelenide
+        SelenideLogger.addListener("AllureSelenide",
+                new AllureSelenide()
+                        .screenshots(true)
+                        .savePageSource(true)
+                        .includeSelenideSteps(true));
     }
 
-    @DisplayName("Авторизация")
     @BeforeEach
-    public void checkIsRedirectToAuth() {
+    public void setUp() {
+        LOGGER.info("Opening URL: {}", Constant.URL);
         basePage.goToUrl(Constant.URL);
     }
 
     @AfterEach
     void clearCookiesAndLocalStorages() {
-        if (CLEAR_COOKIES) {
-            JavascriptExecutor javascriptExe=(JavascriptExecutor) driver;
-            driver.manage().deleteAllCookies();
-            javascriptExe.executeScript("window.sessionStorage.clear()");
-
+        if (CLEAR_COOKIES && WebDriverRunner.hasWebDriverStarted()) {
+            try {
+                Selenide.clearBrowserCookies();
+                Selenide.clearBrowserLocalStorage();
+                Selenide.executeJavaScript("window.sessionStorage.clear();");
+                LOGGER.info("Browser cookies and storage cleared successfully");
+            } catch (Exception e) {
+                LOGGER.error("Failed to clear browser cookies/storage: {}", e.getMessage());
+            }
         }
     }
 
     @AfterAll
-    void close() {
-        if (!BROWSER_OPEN) {
-            driver.close();
+    static void closeBrowser() {
+        if (!BROWSER_OPEN && WebDriverRunner.hasWebDriverStarted()) {
+            Selenide.closeWebDriver();
+            LOGGER.info("Browser closed after all tests");
+        } else if (BROWSER_OPEN) {
+            LOGGER.info("Browser left open for debugging (BROWSER_OPEN = true)");
         }
     }
 }

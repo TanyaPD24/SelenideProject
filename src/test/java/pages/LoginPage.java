@@ -1,26 +1,23 @@
 package pages;
 
+import com.codeborne.selenide.Condition;
+import com.codeborne.selenide.SelenideElement;
 import org.junit.jupiter.api.Assertions;
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.WebElement;
 
-
+import static com.codeborne.selenide.Selenide.*;
 import static constants.Constant.*;
 
-public class LoginPage extends BasePage {
-    public LoginPage(WebDriver driver) {
-        super(driver);
-    }
 
-    private final By userName = By.xpath("//input[@id='user-name']");
-    private final By userPassword = By.xpath("//input[@id='password']");
-    private final By buttonLogin = By.xpath("//input[@id='login-button']");
-    private final By errorMessage = By.cssSelector("[data-test='error']");
-    private final By actualNameProductPage = By.xpath("//span[@class='title']");
+public class LoginPage extends BasePage {
+
+    private final SelenideElement userName = $x("//input[@id='user-name']");
+    private final SelenideElement userPassword = $x("//input[@id='password']");
+    private final SelenideElement buttonLogin = $x("//input[@id='login-button']");
+    private final SelenideElement errorMessage = $x("[data-test='error']");
+    private final SelenideElement actualNameProductPage = $x("//span[@class='title']");
 
     public void assertTitle() {
-        String actualTitle = driver.getTitle();
+        String actualTitle = title();
 
         assert actualTitle != null;
 //        if (actualTitle.equals(EXPECTED_TITLE)) {
@@ -33,48 +30,41 @@ public class LoginPage extends BasePage {
     }
 
     public void urlTitle () {
-        String baseTitle = driver.getTitle();
+        String baseTitle = title();
         System.out.println("Expected title - " + baseTitle);
     }
 
     public void login(String username, String password) {
-        WebElement name = driver.findElement(userName);
-        waitElementIsVisible(name);
+       userName.shouldBe(Condition.visible);
         if (username != null) {
-            driver.findElement((userName)).sendKeys(username);
+            userName.setValue(username);
         }
         if (password != null) {
-            driver.findElement(userPassword).sendKeys(password);
+            userPassword.setValue(password);
         }
-        driver.findElement(buttonLogin).click();
+        buttonLogin.shouldBe(Condition.visible).click();
     }
 
     public void assertNameProductPage() {
-        WebElement namePP = driver.findElement(actualNameProductPage);
-        waitElementIsVisible(namePP);
-        String actualProductNameText = driver.findElement(actualNameProductPage).getText();
-        Assertions.assertEquals(EXPECTED_TITLE_PRODUCT_PAGE, actualProductNameText);
+        actualNameProductPage.shouldBe(Condition.visible)
+                .shouldHave(Condition.text(EXPECTED_TITLE_PRODUCT_PAGE));
     }
 
     public void assertErrorMessageForPassword() {
-        WebElement message = driver.findElement(errorMessage);
-        waitElementIsVisible(message);
-        Assertions.assertTrue(driver.findElement(errorMessage).isDisplayed(), "Epic sadface: Password is required");
+        errorMessage.shouldBe(Condition.visible)
+                .shouldHave(Condition.text("Epic sadface: Password is required"));
     }
 
     public void closeErrorMessage() {
-        WebElement message = driver.findElement(errorMessage);
-        waitElementIsVisible(message).isDisplayed();
-        WebElement closeButton = driver.findElement(By.cssSelector(".error-button"));
+        errorMessage.shouldBe(Condition.visible);
+        SelenideElement closeButton = $(".error-button");
         closeButton.click();
     }
 
     public void assertErrorMessageForCredentials() {
-        WebElement message = driver.findElement(errorMessage);
-        waitElementIsVisible(message);
-        String actualError = driver.findElement(errorMessage).getText();
-        Assertions.assertEquals(ERROR_INVALID_CREDENTIALS, actualError,
-                "Error massage does not match expected");
+        errorMessage.shouldBe(Condition.visible)
+                .shouldHave(Condition.text(ERROR_INVALID_CREDENTIALS));
+        String actualError = errorMessage.getText();
         System.out.println("Проверка с неверными данными: " + actualError);
     }
 }
