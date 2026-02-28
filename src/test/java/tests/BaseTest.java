@@ -2,9 +2,7 @@ package tests;
 
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.WebDriverRunner;
-import com.codeborne.selenide.logevents.SelenideLogger;
 import constants.Constant;
-import io.qameta.allure.selenide.AllureSelenide;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.Logger;
@@ -15,7 +13,7 @@ import pages.ProductPage;
 
 import java.io.File;
 import java.time.LocalTime;
-import java.util.Objects;
+
 
 import static common.Config.*;
 
@@ -58,13 +56,6 @@ public class BaseTest {
                 }
             }
         }
-
-        // Инициализация AllureSelenide
-        SelenideLogger.addListener("AllureSelenide",
-                new AllureSelenide()
-                        .screenshots(true)
-                        .savePageSource(true)
-                        .includeSelenideSteps(true));
     }
 
     @BeforeEach
